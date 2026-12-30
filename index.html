@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#050812" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Midnight Setu</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050a18'/%3E%3Cpath d='M32 10 L10 54 M32 10 L54 54 M16 44 L48 44' stroke='%2300e5ff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M32 10 L32 54' stroke='%23ff9e44' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='12' r='3' fill='%23ffd27f'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D WebGL Canvas Mount -->
+      <div id="canvas-container" aria-label="Midnight Setu 3D Game Canvas"></div>
+
+      <!-- Radial Speed Lines Overlay (canvas) -->
+      <canvas id="speedlines-canvas" aria-hidden="true"></canvas>
+
+      <!-- Damage / Boost / Near-Miss Screen Vignette -->
+      <div id="screen-fx" aria-hidden="true"></div>
+
+      <!-- Remote Player 3D-Projected Name Tags -->
+      <div id="nametags-layer" aria-hidden="true"></div>
+
+      <!-- Floating Callouts (NEAR MISS, COMBO, DIFFICULTY) -->
+      <div id="callouts-layer" aria-hidden="true"></div>
+
+      <!-- Toast Notifications -->
+      <div id="toast-container" aria-live="polite"></div>
+
+      <!-- LOADING SCREEN -->
+      <section id="screen-loading" class="screen screen--loading is-active" aria-label="Loading">
+        <div class="loading-card">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 120 64" width="108" height="58">
+              <path d="M60 6 L12 58 M60 6 L108 58" stroke="url(#cableGrad)" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M60 6 L28 58 M60 6 L92 58" stroke="rgba(0,229,255,0.45)" stroke-width="1.5" />
+              <path d="M60 6 L44 58 M60 6 L76 58" stroke="rgba(255,158,68,0.45)" stroke-width="1.5" />
+              <rect x="57" y="4" width="6" height="54" rx="2" fill="url(#pylonGrad)" />
+              <line x1="6" y1="58" x2="114" y2="58" stroke="#00e5ff" stroke-width="2.5" stroke-linecap="round" />
+              <defs>
+                <linearGradient id="cableGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffd27f" />
+                  <stop offset="100%" stop-color="#00e5ff" />
+                </linearGradient>
+                <linearGradient id="pylonGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffe7b3" />
+                  <stop offset="100%" stop-color="#223552" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <h1 class="game-title">MIDNIGHT <span>SETU</span></h1>
+          <p class="loading-subtitle">Preparing sea bridge, traffic &amp; night sky…</p>
+          <div class="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="loading-bar-fill" class="loading-bar__fill"></div>
+          </div>
+          <span id="loading-status" class="loading-status">Initializing engine</span>
+        </div>
+      </section>
+
+      <!-- MAIN MENU -->
+      <section id="screen-menu" class="screen screen--menu" aria-label="Main Menu">
+        <div class="menu-shell">
+          <header class="menu-header">
+            <div class="menu-badge">ENDLESS SEA BRIDGE</div>
+            <h1 class="game-title game-title--menu">MIDNIGHT <span>SETU</span></h1>
+            <p class="menu-tagline">Weave through coastal midnight traffic at 260 km/h.</p>
+          </header>
+
+          <div class="menu-panel glass-card">
+            <!-- Mode Toggle -->
+            <div class="control-group">
+              <span class="control-label">Mode</span>
+              <div class="segmented" role="radiogroup" aria-label="Game mode">
+                <button type="button" class="segmented__btn is-active" data-mode="solo">Solo</button>
+                <button type="button" class="segmented__btn" data-mode="multi">With Friends</button>
+              </div>
+            </div>
+
+            <!-- Weather Picker -->
+            <div class="control-group">
+              <span class="control-label">Weather</span>
+              <div class="segmented" role="radiogroup" aria-label="Weather">
+                <button type="button" class="segmented__btn is-active" data-weather="clear">Clear</button>
+                <button type="button" class="segmented__btn" data-weather="rain">Rain</button>
+                <button type="button" class="segmented__btn" data-weather="fog">Fog</button>
+              </div>
+            </div>
+
+            <!-- Car Color Picker -->
+            <div class="control-group">
+              <span class="control-label">Car Paint</span>
+              <div class="color-swatches" id="menu-color-swatches" role="radiogroup" aria-label="Car color"></div>
+            </div>
+
+            <!-- Player Name (compact) -->
+            <div class="control-group">
+              <label class="control-label" for="input-player-name">Driver Name</label>
+              <input
+                id="input-player-name"
+                class="text-input"
+                type="text"
+                maxlength="14"
+                placeholder="Driver"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+
+            <!-- Primary CTA -->
+            <button id="btn-play" type="button" class="btn btn--primary btn--xl">
+              <span>PLAY</span>
+            </button>
+
+            <div class="menu-footer-row">
+              <div class="best-badge">
+                <span class="best-badge__label">BEST</span>
+                <span id="menu-best-score" class="best-badge__val">0</span>
+              </div>
+              <div class="menu-icon-actions">
+                <button id="btn-menu-settings" type="button" class="btn btn--ghost btn--sm">Settings</button>
+                <button id="btn-menu-controls" type="button" class="btn btn--ghost btn--sm">Controls</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-strip" id="desktop-controls-hint" aria-label="Keyboard controls">
+            <span><kbd>A</kbd><kbd>D</kbd> Steer</span>
+            <span><kbd>W</kbd>/<kbd>S</kbd> Gas/Brake</span>
+            <span><kbd>Space</kbd> Boost</span>
+            <span><kbd>I</kbd> Engine</span>
+            <span><kbd>C</kbd> Camera</span>
+            <span><kbd>H</kbd> Horn</span>
+            <span><kbd>P</kbd> Pause</span>
+            <span><kbd>M</kbd> Mute</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- MULTIPLAYER LOBBY MODAL -->
+      <section id="screen-lobby" class="screen screen--modal" aria-label="Multiplayer Lobby">
+        <div class="modal-card glass-card">
+          <div class="modal-head">
+            <h2>Play With Friends</h2>
+            <button id="btn-lobby-close" type="button" class="icon-btn" aria-label="Back to menu">&times;</button>
+          </div>
+
+          <div id="mp-status-banner" class="mp-banner mp-banner--connecting">
+            Connecting to game server…
+          </div>
+
+          <!-- Create / Join View -->
+          <div id="lobby-entry-view">
+            <div class="lobby-actions">
+              <button id="btn-create-room" type="button" class="btn btn--primary btn--full">
+                Create Room
+              </button>
+              <div class="lobby-divider"><span>OR JOIN WITH CODE</span></div>
+              <form id="form-join-room" class="join-row" autocomplete="off">
+                <input
+                  id="input-room-code"
+                  class="text-input text-input--code"
+                  type="text"
+                  maxlength="5"
+                  placeholder="ABCDE"
+                  aria-label="5-letter room code"
+                  spellcheck="false"
+                />
+                <button id="btn-join-room" type="submit" class="btn btn--secondary">Join</button>
+              </form>
+            </div>
+            <button id="btn-lobby-fallback-solo" type="button" class="btn btn--ghost btn--full">
+              Play Solo Instead
+            </button>
+          </div>
+
+          <!-- Active Room View -->
+          <div id="lobby-room-view" class="is-hidden">
+            <div class="room-code-box">
+              <span class="room-code-label">ROOM CODE</span>
+              <div class="room-code-row">
+                <strong id="lobby-room-code">-----</strong>
+                <button id="btn-copy-code" type="button" class="btn btn--ghost btn--xs">Copy</button>
+              </div>
+              <span class="room-sub">Share this 5-letter code (up to 4 drivers)</span>
+            </div>
+
+            <div class="lobby-weather-row" id="lobby-weather-wrap">
+              <span class="control-label">Weather</span>
+              <div class="segmented segmented--sm" id="lobby-weather-btns">
+                <button type="button" class="segmented__btn" data-mp-weather="clear">Clear</button>
+                <button type="button" class="segmented__btn" data-mp-weather="rain">Rain</button>
+                <button type="button" class="segmented__btn" data-mp-weather="fog">Fog</button>
+              </div>
+            </div>
+
+            <ul id="lobby-players-list" class="player-list" aria-label="Players in room"></ul>
+
+            <div class="lobby-room-actions">
+              <button id="btn-mp-start" type="button" class="btn btn--primary btn--full">Start Drive</button>
+              <button id="btn-mp-leave" type="button" class="btn btn--ghost btn--full">Leave Room</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- IN-GAME HUD -->
+      <section id="screen-hud" class="screen screen--hud" aria-label="Heads-up display">
+        <!-- Top Bar -->
+        <div class="hud-top">
+          <div class="hud-cluster hud-cluster--left">
+            <div class="hud-stat">
+              <span class="hud-label">SCORE</span>
+              <span id="hud-score" class="hud-value hud-value--score">0</span>
+            </div>
+            <div class="hud-stat hud-stat--compact">
+              <span class="hud-label">DIST</span>
+              <span id="hud-distance" class="hud-value">0 m</span>
+            </div>
+            <div id="hud-combo-wrap" class="combo-pill" aria-label="Combo multiplier">
+              <span id="hud-combo" class="combo-pill__mult">x1</span>
+              <div class="combo-pill__bar">
+                <div id="hud-combo-fill" class="combo-pill__fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-cluster hud-cluster--center">
+            <div class="hud-lives" id="hud-lives" aria-label="Lives remaining"></div>
+            <div id="hud-room-chip" class="hud-chip is-hidden">ROOM <span id="hud-room-code"></span></div>
+          </div>
+
+          <div class="hud-cluster hud-cluster--right">
+            <button id="btn-hud-camera" type="button" class="hud-icon-btn" title="Change camera (C)" aria-label="Change camera">
+              <span id="hud-cam-label">CHASE</span>
+            </button>
+            <button id="btn-hud-mute" type="button" class="hud-icon-btn" title="Mute (M)" aria-label="Toggle mute">
+              <svg id="icon-vol-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <svg id="icon-vol-off" class="is-hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+            </button>
+            <button id="btn-hud-pause" type="button" class="hud-icon-btn" title="Pause (P)" aria-label="Pause game">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Engine Off Prompt -->
+        <div id="hud-engine-off" class="engine-off-pill is-hidden">
+          Engine off — press <kbd>I</kbd> to ignite
+        </div>
+
+        <!-- Live Multiplayer Leaderboard -->
+        <aside id="hud-leaderboard" class="hud-leaderboard is-hidden" aria-label="Live leaderboard">
+          <div class="hud-leaderboard__title">STANDINGS</div>
+          <ol id="hud-leaderboard-list" class="hud-leaderboard__list"></ol>
+        </aside>
+
+        <!-- Bottom HUD Footer (Gauges + Touch Controls pinned together) -->
+        <div class="hud-footer">
+          <div class="hud-bottom">
+            <div class="boost-gauge">
+              <div class="boost-gauge__head">
+                <span class="hud-label">BOOST</span>
+                <span id="hud-boost-val" class="boost-gauge__pct">100%</span>
+              </div>
+              <div class="boost-gauge__track">
+                <div id="hud-boost-fill" class="boost-gauge__fill"></div>
+              </div>
+            </div>
+
+            <div class="speed-gauge">
+              <div class="speed-gauge__num" id="hud-speed">60</div>
+              <div class="speed-gauge__meta">
+                <span class="speed-gauge__unit">KM/H</span>
+                <span id="hud-weather-tag" class="speed-gauge__tag">CLEAR</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mobile Multi-Touch Controls -->
+          <div id="mobile-controls" class="mobile-controls" aria-label="Touch controls">
+            <div class="mobile-controls__left">
+              <button id="touch-left" type="button" class="touch-btn touch-btn--steer" aria-label="Steer left">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <button id="touch-right" type="button" class="touch-btn touch-btn--steer" aria-label="Steer right">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </div>
+            <div class="mobile-controls__right">
+              <button id="touch-brake" type="button" class="touch-btn touch-btn--brake" aria-label="Brake">
+                <span>BRAKE</span>
+              </button>
+              <button id="touch-boost" type="button" class="touch-btn touch-btn--boost" aria-label="Boost">
+                <span>BOOST</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE MODAL -->
+      <section id="screen-pause" class="screen screen--modal" aria-label="Pause Menu">
+        <div class="modal-card glass-card modal-card--narrow">
+          <h2 class="modal-title">PAUSED</h2>
+          <p id="pause-note" class="modal-sub">Take a breath above the tide.</p>
+          <div class="stack-actions">
+            <button id="btn-resume" type="button" class="btn btn--primary btn--full">Resume</button>
+            <button id="btn-pause-settings" type="button" class="btn btn--secondary btn--full">Settings</button>
+            <button id="btn-pause-restart" type="button" class="btn btn--ghost btn--full">Restart</button>
+            <button id="btn-pause-menu" type="button" class="btn btn--ghost btn--full">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS MODAL -->
+      <section id="screen-settings" class="screen screen--modal" aria-label="Settings">
+        <div class="modal-card glass-card modal-card--narrow">
+          <div class="modal-head">
+            <h2>Settings</h2>
+            <button id="btn-settings-close" type="button" class="icon-btn" aria-label="Close settings">&times;</button>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Graphics Quality</span>
+            <div class="segmented" id="settings-quality-btns" role="radiogroup" aria-label="Graphics quality">
+              <button type="button" class="segmented__btn" data-quality="low">Low</button>
+              <button type="button" class="segmented__btn" data-quality="medium">Medium</button>
+              <button type="button" class="segmented__btn" data-quality="high">High</button>
+            </div>
+            <span class="field-hint">Auto-lowers if FPS drops to stay smooth.</span>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label class="control-label" for="input-volume">Master Volume</label>
+              <span id="settings-volume-val" class="field-hint">75%</span>
+            </div>
+            <input id="input-volume" class="range-input" type="range" min="0" max="100" step="1" value="75" />
+          </div>
+
+          <div class="control-group toggle-row">
+            <span class="control-label">Mute Audio</span>
+            <button id="btn-settings-mute" type="button" class="toggle-btn" aria-pressed="false">OFF</button>
+          </div>
+
+          <div class="control-group toggle-row">
+            <span class="control-label">Best Score</span>
+            <button id="btn-reset-best" type="button" class="btn btn--ghost btn--xs">Reset</button>
+          </div>
+
+          <button id="btn-settings-done" type="button" class="btn btn--primary btn--full">Done</button>
+        </div>
+      </section>
+
+      <!-- CONTROLS HELP MODAL -->
+      <section id="screen-controls" class="screen screen--modal" aria-label="Controls">
+        <div class="modal-card glass-card modal-card--narrow">
+          <div class="modal-head">
+            <h2>Controls</h2>
+            <button id="btn-controls-close" type="button" class="icon-btn" aria-label="Close controls">&times;</button>
+          </div>
+          <div class="controls-grid">
+            <div class="controls-grid__row"><span>Steer</span><span><kbd>A</kbd> <kbd>D</kbd> or <kbd>&larr;</kbd> <kbd>&rarr;</kbd></span></div>
+            <div class="controls-grid__row"><span>Accelerate</span><span><kbd>W</kbd> or <kbd>&uarr;</kbd></span></div>
+            <div class="controls-grid__row"><span>Brake</span><span><kbd>S</kbd> or <kbd>&darr;</kbd></span></div>
+            <div class="controls-grid__row"><span>Boost</span><span><kbd>Space</kbd></span></div>
+            <div class="controls-grid__row"><span>Start / Toggle Engine</span><span><kbd>I</kbd></span></div>
+            <div class="controls-grid__row"><span>Change Camera</span><span><kbd>C</kbd></span></div>
+            <div class="controls-grid__row"><span>Horn</span><span><kbd>H</kbd></span></div>
+            <div class="controls-grid__row"><span>Pause</span><span><kbd>P</kbd></span></div>
+            <div class="controls-grid__row"><span>Mute</span><span><kbd>M</kbd></span></div>
+          </div>
+          <p class="field-hint">Mobile uses auto-accelerate with multi-touch left/right, brake, and boost buttons.</p>
+          <button id="btn-controls-done" type="button" class="btn btn--primary btn--full">Got It</button>
+        </div>
+      </section>
+
+      <!-- GAME OVER SCREEN -->
+      <section id="screen-gameover" class="screen screen--modal" aria-label="Game Over">
+        <div class="modal-card glass-card modal-card--narrow">
+          <div id="gameover-newbest" class="new-best-pill is-hidden">NEW BEST SCORE</div>
+          <h2 class="modal-title gameover-title">RUN COMPLETE</h2>
+
+          <div class="score-hero">
+            <span class="score-hero__label">SCORE</span>
+            <strong id="gameover-score" class="score-hero__val">0</strong>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stats-cell">
+              <span class="stats-cell__label">BEST</span>
+              <span id="gameover-best" class="stats-cell__val">0</span>
+            </div>
+            <div class="stats-cell">
+              <span class="stats-cell__label">DISTANCE</span>
+              <span id="gameover-distance" class="stats-cell__val">0 m</span>
+            </div>
+            <div class="stats-cell">
+              <span class="stats-cell__label">NEAR MISSES</span>
+              <span id="gameover-nearmiss" class="stats-cell__val">0</span>
+            </div>
+            <div class="stats-cell">
+              <span class="stats-cell__label">TOP COMBO</span>
+              <span id="gameover-combo" class="stats-cell__val">x1</span>
+            </div>
+          </div>
+
+          <div class="stack-actions">
+            <button id="btn-restart" type="button" class="btn btn--primary btn--full">Race Again</button>
+            <button id="btn-gameover-menu" type="button" class="btn btn--ghost btn--full">Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
